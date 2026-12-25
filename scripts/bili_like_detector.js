@@ -40,7 +40,7 @@ function emitLog(level, event, msg, fields) {
       record[keys[i]] = fields[keys[i]];
     }
   }
-  console.log(JSON.stringify(record));
+  console.log(JSON.stringify(record)); // log-contract: allow-bare-print
 }
 
 (function () {
