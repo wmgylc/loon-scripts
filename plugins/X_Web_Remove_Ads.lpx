@@ -1,0 +1,8 @@
+#!name = X网页版去广告
+#!desc = 移除 X (Twitter) 网页版信息流、搜索、详情页中的推广广告推文
+#!author = wmgylc
+#!tag = 去广告
+#!loon_version = 3.2.0
+
+[MITM]
+hostname = x.com, twitter.com, api.x.com
