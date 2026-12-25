@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "logger_module": "tools/log_contract.cjs",
+  "services": [
+    "x-web-remove-ads",
+    "bili-like-detector"
+  ],
+  "probe_command": "node tests/log_probe.mjs"
+}
