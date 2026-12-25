@@ -3,6 +3,15 @@
  * 移除时间线、搜索、详情页等 GraphQL 响应中的推广广告条目，并输出 JSON 结构化日志。
  */
 
+function isPromotedItemContent(ic) {
+  if (!ic || typeof ic !== "object") return false;
+  if (ic.promotedMetadata) return true;
+  if (ic.tweet_results && ic.tweet_results.result && ic.tweet_results.result.promotedMetadata) {
+    return true;
+  }
+  return false;
+}
+
 function isPromotedEntry(entry) {
   if (!entry || typeof entry !== "object") return false;
   var eid = typeof entry.entryId === "string" ? entry.entryId : "";
@@ -11,14 +20,8 @@ function isPromotedEntry(entry) {
   }
   var content = entry.content;
   if (!content || typeof content !== "object") return false;
+  if (isPromotedItemContent(content.itemContent)) return true;
 
-  var ic = content.itemContent;
-  if (ic && typeof ic === "object") {
-    if (ic.promotedMetadata) return true;
-    if (ic.tweet_results && ic.tweet_results.result && ic.tweet_results.result.promotedMetadata) {
-      return true;
-    }
-  }
   var ce = content.clientEventInfo;
   if (ce && ce.details && ce.details.timelinesDetails && ce.details.timelinesDetails.injectionType === "ForYouPromoted") {
     return true;
@@ -27,8 +30,16 @@ function isPromotedEntry(entry) {
 }
 
 function isPromotedModuleItem(item) {
-  var ic = item && item.item && item.item.itemContent;
-  return Boolean(ic && ic.promotedMetadata);
+  if (!item || typeof item !== "object") return false;
+  var inner = item.item;
+  if (!inner || typeof inner !== "object") return false;
+  if (isPromotedItemContent(inner.itemContent)) return true;
+
+  var ce = inner.clientEventInfo;
+  if (ce && ce.details && ce.details.timelinesDetails && ce.details.timelinesDetails.injectionType === "ForYouPromoted") {
+    return true;
+  }
+  return false;
 }
 
 function cleanInstructions(instructions) {

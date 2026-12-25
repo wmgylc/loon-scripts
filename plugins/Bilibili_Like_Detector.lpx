@@ -4,5 +4,8 @@
 #!tag = 辅助, 哔哩哔哩
 #!loon_version = 3.2.0
 
+[Script]
+http-response ^https:\/\/app\.bilibili\.com\/x\/v2\/view\/like script-path=https://raw.githubusercontent.com/wmgylc/loon-scripts/feat/init-loon-scripts/scripts/bili_like_detector.js, requires-body=true, timeout=10, tag=B站点赞识别
+
 [MITM]
 hostname = app.bilibili.com
