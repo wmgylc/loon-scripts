@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { emitStructuredLog } from "../scripts/lib/log_contract.mjs";
 
 const serviceName = process.env.LOG_SERVICE_NAME || "loon-scripts";
 const traceId = process.env.LOG_PROBE_TRACE_ID || "trace-local";
@@ -28,9 +29,18 @@ function runProbe(request, response) {
   vm.runInNewContext(code, sandbox, { filename: "x_web_remove_ads.js" });
   for (const raw of logs) {
     const rec = JSON.parse(raw);
-    rec.service = serviceName;
-    rec.trace_id = traceId;
-    process.stdout.write(`${JSON.stringify(rec)}\n`);
+    emitStructuredLog({
+      level: rec.level,
+      service: serviceName,
+      event: rec.event,
+      msg: rec.msg,
+      traceId,
+      extra: {
+        url: rec.url,
+        removed: rec.removed,
+        error_type: rec.error_type,
+      },
+    });
   }
 }
 
