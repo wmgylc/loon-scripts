@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { emitStructuredLog } from "../scripts/lib/log_contract.mjs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { emitStructuredLog } = require("../tools/log_contract.cjs");
 
 const serviceName = process.env.LOG_SERVICE_NAME || "loon-scripts";
 const traceId = process.env.LOG_PROBE_TRACE_ID || "trace-local";

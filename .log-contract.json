@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "logger_module": "scripts/lib/log_contract.mjs",
+  "logger_module": "tools/log_contract.cjs",
   "services": [
     "x-web-remove-ads",
     "bili-like-detector"

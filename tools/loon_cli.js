@@ -1,7 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
-import vm from "node:vm";
-import { emitStructuredLog } from "./lib/log_contract.mjs";
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { emitStructuredLog } = require("./log_contract.cjs");
 
 const rootDir = process.cwd();
 const scriptsDir = path.join(rootDir, "scripts");
