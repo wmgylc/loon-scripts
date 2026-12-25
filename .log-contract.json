@@ -1,0 +1,3 @@
+{
+  "probe_command": "node tests/log_probe.mjs"
+}

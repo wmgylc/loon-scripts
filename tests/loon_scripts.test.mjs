@@ -109,7 +109,8 @@ test("x_web_remove_ads.js removes promoted entries and moduleItems while keeping
   assert.equal(insts[0].entries.length, 1);
   assert.equal(insts[0].entries[0].entryId, "tweet-1");
   assert.equal(insts[1].moduleItems.length, 1);
-  assert.ok(logs.some((l) => l.includes("[XWebRemoveAds] level=INFO") && l.includes("removed=3")));
+  const parsedLogs = logs.map((l) => JSON.parse(l));
+  assert.ok(parsedLogs.some((r) => r.level === "info" && r.event === "timeline_filtered" && r.removed === 3));
 });
 
 test("x_web_remove_ads.js handles empty or invalid JSON gracefully with structured logs", () => {
@@ -118,14 +119,14 @@ test("x_web_remove_ads.js handles empty or invalid JSON gracefully with structur
     response: { body: "" },
   });
   assert.equal(Object.keys(emptyRes.doneArg).length, 0);
-  assert.ok(emptyRes.logs.some((l) => l.includes("[XWebRemoveAds] level=WARN") && l.includes("empty_body")));
+  assert.ok(emptyRes.logs.map((l) => JSON.parse(l)).some((r) => r.level === "warn" && r.event === "response_empty"));
 
   const badRes = runLoonScript("x_web_remove_ads.js", {
     request: { url: "https://x.com/i/api/graphql/abc/HomeTimeline" },
     response: { body: "{invalid-json" },
   });
   assert.equal(Object.keys(badRes.doneArg).length, 0);
-  assert.ok(badRes.logs.some((l) => l.includes("[XWebRemoveAds] level=ERROR")));
+  assert.ok(badRes.logs.map((l) => JSON.parse(l)).some((r) => r.level === "error" && r.event === "response_parse_failed" && Boolean(r.error_type)));
 });
 
 test("bili_like_detector.js detects like and unlike with structured logs", () => {
@@ -134,11 +135,11 @@ test("bili_like_detector.js detects like and unlike with structured logs", () =>
     response: { body: JSON.stringify({ code: 0, message: "OK", data: { toast: "感谢点赞，推荐已收到啦" } }) },
   });
   assert.equal(Object.keys(likeRes.doneArg).length, 0);
-  assert.ok(likeRes.logs.some((l) => l.includes("[BiliLikeDetector] level=INFO") && l.includes("aid=117845564332254") && l.includes("action=like") && l.includes("ok=true")));
+  assert.ok(likeRes.logs.map((l) => JSON.parse(l)).some((r) => r.level === "info" && r.aid === "117845564332254" && r.action === "like" && r.ok === true));
 
   const unlikeRes = runLoonScript("bili_like_detector.js", {
     request: { body: "aid=117845564332254&like=1" },
     response: { body: JSON.stringify({ code: 0, message: "OK", data: {} }) },
   });
-  assert.ok(unlikeRes.logs.some((l) => l.includes("action=unlike") && l.includes("ok=true")));
+  assert.ok(unlikeRes.logs.map((l) => JSON.parse(l)).some((r) => r.level === "info" && r.action === "unlike" && r.ok === true));
 });

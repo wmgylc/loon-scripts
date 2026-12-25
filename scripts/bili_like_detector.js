@@ -1,6 +1,6 @@
 /**
  * B 站客户端视频点赞/取消点赞识别脚本（Loon http-response）
- * 后续动作预留扩展位，输出结构化日志。
+ * 后续动作预留扩展位，输出 JSON 结构化日志。
  */
 
 function parseForm(body) {
@@ -15,6 +15,23 @@ function parseForm(body) {
     out[k] = v;
   }
   return out;
+}
+
+function emitLog(level, event, msg, fields) {
+  var record = {
+    ts: new Date().toISOString(),
+    level: level,
+    service: "bili-like-detector",
+    event: event,
+    msg: msg,
+  };
+  if (fields && typeof fields === "object") {
+    var keys = Object.keys(fields);
+    for (var i = 0; i < keys.length; i++) {
+      record[keys[i]] = fields[keys[i]];
+    }
+  }
+  console.log(JSON.stringify(record));
 }
 
 (function () {
@@ -32,10 +49,18 @@ function parseForm(body) {
     ok = resp.code === 0;
     toast = resp.data && resp.data.toast ? resp.data.toast : "";
   } catch (e) {
-    console.log("[BiliLikeDetector] level=ERROR aid=" + aid + " error=" + (e && e.message ? e.message : String(e)));
+    emitLog("error", "response_parse_failed", "Failed to parse Bilibili like response", {
+      aid: aid,
+      error_type: e && e.name ? e.name : "Error",
+    });
   }
 
-  console.log("[BiliLikeDetector] level=INFO aid=" + aid + " action=" + action + " ok=" + ok + " toast=" + toast);
+  emitLog("info", "like_action_detected", "Detected Bilibili like action", {
+    aid: aid,
+    action: action,
+    ok: ok,
+    toast: toast,
+  });
 
   if (ok && action === "like" && aid) {
     // TODO: 后续检测到点赞后的动作写在这里（例如发送通知或请求外部接口）

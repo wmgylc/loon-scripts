@@ -1,6 +1,6 @@
 /**
  * X (Twitter) 网页版去广告脚本（Loon http-response）
- * 移除时间线、搜索、详情页等 GraphQL 响应中的推广广告条目，并输出结构化日志。
+ * 移除时间线、搜索、详情页等 GraphQL 响应中的推广广告条目，并输出 JSON 结构化日志。
  */
 
 function isPromotedEntry(entry) {
@@ -75,11 +75,21 @@ function walkAndClean(node) {
   return removed;
 }
 
-function logEvent(level, url, extra) {
-  var parts = ["[XWebRemoveAds]", "level=" + level];
-  if (url) parts.push("url=" + url);
-  if (extra) parts.push(extra);
-  console.log(parts.join(" "));
+function emitLog(level, event, msg, fields) {
+  var record = {
+    ts: new Date().toISOString(),
+    level: level,
+    service: "x-web-remove-ads",
+    event: event,
+    msg: msg,
+  };
+  if (fields && typeof fields === "object") {
+    var keys = Object.keys(fields);
+    for (var i = 0; i < keys.length; i++) {
+      record[keys[i]] = fields[keys[i]];
+    }
+  }
+  console.log(JSON.stringify(record));
 }
 
 (function () {
@@ -87,7 +97,7 @@ function logEvent(level, url, extra) {
   var reqUrl = typeof $request !== "undefined" && $request && $request.url ? $request.url : "";
   var body = typeof $response !== "undefined" && $response ? $response.body : "";
   if (!body || typeof body !== "string") {
-    logEvent("WARN", reqUrl, "reason=empty_body");
+    emitLog("warn", "response_empty", "Skipped empty response body", { url: reqUrl });
     $done({});
     return;
   }
@@ -95,13 +105,21 @@ function logEvent(level, url, extra) {
     var data = JSON.parse(body);
     var removed = walkAndClean(data);
     var cost = Date.now() - start;
-    logEvent("INFO", reqUrl, "removed=" + removed + " durationMs=" + cost);
+    emitLog("info", "timeline_filtered", "Processed X timeline response", {
+      url: reqUrl,
+      removed: removed,
+      duration_ms: cost,
+    });
     if (removed > 0) {
       $done({ body: JSON.stringify(data) });
       return;
     }
   } catch (e) {
-    logEvent("ERROR", reqUrl, "error=" + (e && e.message ? e.message : String(e)));
+    emitLog("error", "response_parse_failed", "Failed to parse X timeline JSON response", {
+      url: reqUrl,
+      error_type: e && e.name ? e.name : "Error",
+      error_message: e && e.message ? e.message : String(e),
+    });
   }
   $done({});
 })();
