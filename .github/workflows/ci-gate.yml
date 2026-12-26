@@ -10,6 +10,9 @@ concurrency:
 
 jobs:
   gate:
+    # pr-gate.yml@v1 的 auto-merge job 通过外部 git-deploy-gateway（DEPLOY_GATEWAY_URL/DEPLOY_GATEWAY_TOKEN）
+    # 使用网关自身凭据执行合并，不调用本工作流 GITHUB_TOKEN 的合并接口，其 job 权限也仅为 contents: read，
+    # 因此这里不授予 contents: write；pull-requests: write 仅用于同仓 PR 的 OCR 审查评论（fork/Dependabot 的只读 token 会被 GitHub 自动降级）。
     permissions:
       contents: read
       pull-requests: write
@@ -20,9 +23,10 @@ jobs:
       test_command: "node --test tests/loon_scripts.test.mjs"
       require_log_contract: true
       ocr_model: "z-ai/glm-5.3-flash"
-      # fork PR 仍运行无秘密的安全子集（测试与 diff-guard）；需 OCR 密钥的审查与自动合并仅对同仓 PR 开启
-      ocr_enabled: ${{ github.event.pull_request.head.repo.fork == false }}
-      auto_merge: ${{ github.event.pull_request.head.repo.fork == false }}
+      # 仅同仓且非 Dependabot 的 PR 启用需要仓库密钥的 OCR 审查与外部网关自动合并；
+      # fork 与 Dependabot PR 仅运行无秘密的测试、diff-guard 与日志契约探针。
+      ocr_enabled: ${{ github.event.pull_request.head.repo.fork == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+      auto_merge: ${{ github.event.pull_request.head.repo.fork == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
     secrets:
       OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
       OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
