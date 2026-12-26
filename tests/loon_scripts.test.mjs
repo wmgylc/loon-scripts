@@ -59,6 +59,18 @@ test("all plugins contain required Loon metadata and [MITM] section", () => {
     for (const key of ["#!name", "#!desc", "#!author", "#!tag", "#!loon_version", "[MITM]", "hostname"]) {
       assert.ok(text.includes(key), `${file} missing required field: ${key}`);
     }
+    const scriptRefs = [...text.matchAll(/script-path=([^,\s]+)/g)].map((m) => m[1]);
+    assert.ok(scriptRefs.length > 0, `${file} missing script-path entry`);
+    for (const ref of scriptRefs) {
+      assert.ok(
+        !/^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/(?:main|master|HEAD)\//.test(ref),
+        `${file} script-path must pin an immutable ref instead of a mutable branch: ${ref}`,
+      );
+      assert.ok(
+        /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[0-9a-f]{40}\//.test(ref),
+        `${file} script-path must be pinned to a commit SHA: ${ref}`,
+      );
+    }
   }
 });
 

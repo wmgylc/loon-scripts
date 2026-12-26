@@ -10,7 +10,6 @@ concurrency:
 
 jobs:
   gate:
-    if: github.event.pull_request.head.repo.fork == false
     permissions:
       contents: read
       pull-requests: write
@@ -21,6 +20,9 @@ jobs:
       test_command: "node --test tests/loon_scripts.test.mjs"
       require_log_contract: true
       ocr_model: "z-ai/glm-5.3-flash"
+      # fork PR 仍运行无秘密的安全子集（测试与 diff-guard）；需 OCR 密钥的审查与自动合并仅对同仓 PR 开启
+      ocr_enabled: ${{ github.event.pull_request.head.repo.fork == false }}
+      auto_merge: ${{ github.event.pull_request.head.repo.fork == false }}
     secrets:
       OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
       OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
