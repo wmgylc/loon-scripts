@@ -1,0 +1,11 @@
+#!name = B站点赞识别
+#!desc = 拦截并识别 B 站客户端视频点赞与取消点赞操作，后续动作预留扩展位
+#!author = wmgylc
+#!tag = 辅助, 哔哩哔哩
+#!loon_version = 3.2.0
+
+[Script]
+http-response ^https:\/\/app\.bilibili\.com\/x\/v2\/view\/like script-path=https://raw.githubusercontent.com/wmgylc/loon-scripts/0fe1da10f42fb9220a09d9c22c159a0c72c5cc5b/scripts/bili_like_detector.js, requires-body=true, timeout=10, tag=B站点赞识别
+
+[MITM]
+hostname = app.bilibili.com
