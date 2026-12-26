@@ -16,7 +16,11 @@ jobs:
       pull-requests: write
     uses: wmgylc/ci-templates/.github/workflows/pr-gate.yml@v1
     with:
-      test_command: "./test.sh"
+      setup_node: true
+      node_version: "22"
+      test_command: "node --test tests/loon_scripts.test.mjs"
+      require_log_contract: true
+      ocr_model: "z-ai/glm-5.3-flash"
     secrets:
       OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
       OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
