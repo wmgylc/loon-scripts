@@ -5,5 +5,5 @@
     "x-web-remove-ads",
     "bili-like-detector"
   ],
-  "probe_command": "node tests/log_probe.mjs"
+  "probe_script": "tests/log_probe.mjs"
 }
