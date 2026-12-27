@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 
@@ -154,4 +156,26 @@ test("bili_like_detector.js detects like and unlike with structured logs", () =>
     response: { body: JSON.stringify({ code: 0, message: "OK", data: {} }) },
   });
   assert.ok(unlikeRes.logs.map((l) => JSON.parse(l)).some((r) => r.level === "info" && r.action === "unlike" && r.ok === true));
+});
+
+test("deploy.sh is a safe no-op without Node in the gateway environment", () => {
+  const bashLookup = spawnSync("bash", ["-c", "command -v bash"], { encoding: "utf8" });
+  assert.equal(bashLookup.status, 0, "bash must be available to run deploy.sh");
+  const bashPath = bashLookup.stdout.trim();
+  assert.ok(bashPath, "bash path must not be empty");
+
+  const emptyBin = fs.mkdtempSync(path.join(os.tmpdir(), "loon-no-node-"));
+  try {
+    const result = spawnSync(bashPath, [path.join(ROOT, "deploy.sh")], {
+      cwd: ROOT,
+      env: { PATH: emptyBin, HOME: emptyBin, LANG: "C", TZ: "UTC" },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, `deploy.sh must succeed without node: ${result.stderr}`);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /no gateway-side deployment action configured for loon-scripts/);
+    assert.doesNotMatch(result.stdout, /Loon scripts validated successfully|node --test|tools\/loon_cli\.js/);
+  } finally {
+    fs.rmSync(emptyBin, { recursive: true, force: true });
+  }
 });
