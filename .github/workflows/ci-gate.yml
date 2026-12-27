@@ -20,7 +20,9 @@ jobs:
     with:
       setup_node: true
       node_version: "22"
-      test_command: "node --test tests/loon_scripts.test.mjs"
+      # 统一校验门禁：tools/validate_gate.mjs 依次运行 node tools/loon_cli.js 与
+      # node --test tests/loon_scripts.test.mjs，并严格断言 tests>0、pass==tests、fail==0、skipped==0。
+      test_command: "node tools/validate_gate.mjs"
       require_log_contract: true
       ocr_model: "z-ai/glm-5.3-flash"
       # 仅同仓且非 Dependabot 的 PR 启用需要仓库密钥的 OCR 审查与外部网关自动合并；
