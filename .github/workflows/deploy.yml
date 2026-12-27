@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
 
+# 合并前必须通过 PR Quality Gate（ci-gate.yml 的 test_command: node tools/validate_gate.mjs）的严格校验；
+# 合并后触发 git-deploy-gateway 执行根目录 deploy.sh，仅作为无 Node.js 网关环境下的安全空操作。
 permissions:
   contents: read
 

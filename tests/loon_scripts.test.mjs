@@ -179,3 +179,145 @@ test("deploy.sh is a safe no-op without Node in the gateway environment", () => 
     fs.rmSync(emptyBin, { recursive: true, force: true });
   }
 });
+
+const PASSING_FIXTURE_TEST = `import test from "node:test";
+import assert from "node:assert/strict";
+
+test("fixture smoke test", () => {
+  assert.ok(true);
+});
+`;
+
+const FAILING_FIXTURE_TEST = `import test from "node:test";
+import assert from "node:assert/strict";
+
+test("fixture intentional failure", () => {
+  assert.equal(1, 2);
+});
+`;
+
+const SKIPPED_FIXTURE_TEST = `import test from "node:test";
+
+test("fixture intentional skip", { skip: true }, () => {});
+`;
+
+const ZERO_TEST_FIXTURE = `import { describe } from "node:test";
+
+describe("fixture empty suite", () => {});
+`;
+
+function createValidateGateFixture({ testSource, mutateRepo } = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "loon-validate-gate-"));
+  try {
+    for (const dir of ["tools", "scripts", "plugins"]) {
+      fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), { recursive: true });
+    }
+    fs.copyFileSync(path.join(ROOT, "deploy.sh"), path.join(tmp, "deploy.sh"));
+    fs.chmodSync(path.join(tmp, "deploy.sh"), 0o755);
+    fs.mkdirSync(path.join(tmp, "tests"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, "tests", "loon_scripts.test.mjs"), testSource, "utf8");
+    if (mutateRepo) {
+      mutateRepo(tmp);
+    }
+    return tmp;
+  } catch (error) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function runValidateGateIn(repoDir) {
+  return spawnSync(process.execPath, [path.join(repoDir, "tools", "validate_gate.mjs")], {
+    cwd: repoDir,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+}
+
+test("validate_gate.mjs passes with valid Loon assets and a passing test suite", () => {
+  const tmp = createValidateGateFixture({ testSource: PASSING_FIXTURE_TEST });
+  try {
+    const result = runValidateGateIn(tmp);
+    assert.equal(result.status, 0, `validate_gate.mjs must pass: ${result.stderr}`);
+    assert.match(result.stdout, /Validated Loon scripts and plugins/);
+    assert.match(result.stdout, /# tests 1/);
+    assert.match(result.stdout, /# pass 1/);
+    assert.match(result.stdout, /Loon scripts validated successfully\./);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validate_gate.mjs fails on failing tests", () => {
+  const tmp = createValidateGateFixture({ testSource: FAILING_FIXTURE_TEST });
+  try {
+    const result = runValidateGateIn(tmp);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Validation gate failed: exit=1 tests=1 pass=0 fail=1 skipped=0/);
+    assert.doesNotMatch(result.stdout, /Loon scripts validated successfully/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validate_gate.mjs fails on skipped tests even when the test runner exits 0", () => {
+  const tmp = createValidateGateFixture({ testSource: SKIPPED_FIXTURE_TEST });
+  try {
+    const result = runValidateGateIn(tmp);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Validation gate failed: exit=0 tests=1 pass=0 fail=0 skipped=1/);
+    assert.doesNotMatch(result.stdout, /Loon scripts validated successfully/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validate_gate.mjs fails on zero tests even when the test runner exits 0", () => {
+  const tmp = createValidateGateFixture({ testSource: ZERO_TEST_FIXTURE });
+  try {
+    const result = runValidateGateIn(tmp);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Validation gate failed: exit=0 tests=0 pass=0 fail=0 skipped=0/);
+    assert.doesNotMatch(result.stdout, /Loon scripts validated successfully/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validate_gate.mjs keeps Loon plugin format validation in the CI gate", () => {
+  const tmp = createValidateGateFixture({
+    testSource: PASSING_FIXTURE_TEST,
+    mutateRepo: (repoDir) => {
+      const pluginPath = path.join(repoDir, "plugins", "X_Web_Remove_Ads.lpx");
+      const original = fs.readFileSync(pluginPath, "utf8");
+      assert.ok(original.includes("#!loon_version"), "fixture plugin must contain #!loon_version");
+      fs.writeFileSync(pluginPath, original.replace("#!loon_version", "#!removed"), "utf8");
+    },
+  });
+  try {
+    const result = runValidateGateIn(tmp);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /missing required field: #!loon_version/);
+    assert.match(result.stderr, /Loon asset validation failed: exit=1/);
+    assert.doesNotMatch(result.stdout, /# tests 1/);
+    assert.doesNotMatch(result.stdout, /Loon scripts validated successfully/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("CI gate, root test entry, and docs all reference validate_gate.mjs", () => {
+  const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci-gate.yml"), "utf8");
+  assert.match(workflow, /test_command:\s*"node tools\/validate_gate\.mjs"/);
+  const testScript = fs.readFileSync(path.join(ROOT, "test.sh"), "utf8");
+  assert.match(testScript, /node tools\/validate_gate\.mjs/);
+  assert.doesNotMatch(testScript, /bootstrap test placeholder/);
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  assert.match(readme, /node tools\/validate_gate\.mjs/);
+});
+
+test("log contract keeps structured probe_script configuration", () => {
+  const contract = JSON.parse(fs.readFileSync(path.join(ROOT, ".log-contract.json"), "utf8"));
+  assert.equal(contract.probe_script, "tests/log_probe.mjs");
+  assert.deepEqual(contract.services, ["x-web-remove-ads", "bili-like-detector"]);
+});
