@@ -1,0 +1,35 @@
+name: PR Quality Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ci-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    # pr-gate.yml@v1 的 auto-merge job 通过外部 git-deploy-gateway（DEPLOY_GATEWAY_URL/DEPLOY_GATEWAY_TOKEN）
+    # 使用网关自身凭据执行合并，不调用本工作流 GITHUB_TOKEN 的合并接口，其 job 权限也仅为 contents: read，
+    # 因此这里不授予 contents: write；pull-requests: write 仅用于同仓 PR 的 OCR 审查评论（fork/Dependabot 的只读 token 会被 GitHub 自动降级）。
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: wmgylc/ci-templates-public/.github/workflows/pr-gate.yml@v1
+    with:
+      setup_node: true
+      node_version: "22"
+      test_command: "node --test tests/loon_scripts.test.mjs"
+      require_log_contract: true
+      ocr_model: "z-ai/glm-5.3-flash"
+      # 仅同仓且非 Dependabot 的 PR 启用需要仓库密钥的 OCR 审查与外部网关自动合并；
+      # fork 与 Dependabot PR 仅运行无秘密的测试、diff-guard 与日志契约探针。
+      ocr_enabled: ${{ github.event.pull_request.head.repo.fork == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+      auto_merge: ${{ github.event.pull_request.head.repo.fork == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    secrets:
+      OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
+      OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
+      BARK_PUSH_URL: ${{ secrets.BARK_PUSH_URL }}
+      DEPLOY_GATEWAY_URL: ${{ secrets.DEPLOY_GATEWAY_URL }}
+      DEPLOY_GATEWAY_TOKEN: ${{ secrets.DEPLOY_GATEWAY_TOKEN }}
