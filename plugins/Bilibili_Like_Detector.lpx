@@ -6,7 +6,7 @@
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/bilibili.png
 
 [Script]
-http-response ^https:\/\/app\.bilibili\.com\/x\/v2\/view\/like script-path=https://raw.githubusercontent.com/wmgylc/loon-scripts/0fe1da10f42fb9220a09d9c22c159a0c72c5cc5b/scripts/bili_like_detector.js, requires-body=true, timeout=10, tag=B站点赞识别
+http-response ^https:\/\/app\.bilibili\.com\/x\/v2\/view\/like script-path=https://raw.githubusercontent.com/wmgylc/loon-scripts/dda86171ba2b150fedab84bfcf070dac9bb36a46/scripts/bili_like_detector.js, requires-body=true, timeout=10, tag=B站点赞识别
 
 [MITM]
 hostname = app.bilibili.com
