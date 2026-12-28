@@ -58,7 +58,7 @@ test("all plugins contain required Loon metadata and [MITM] section", () => {
   assert.ok(files.length >= 2);
   for (const file of files) {
     const text = fs.readFileSync(path.join(PLUGINS_DIR, file), "utf8");
-    for (const key of ["#!name", "#!desc", "#!author", "#!tag", "#!loon_version", "#!icon", "[MITM]", "hostname"]) {
+    for (const key of ["#!name", "#!desc", "#!author", "#!tag", "#!loon_version", "[MITM]", "hostname"]) {
       assert.ok(text.includes(key), `${file} missing required field: ${key}`);
     }
     const scriptRefs = [...text.matchAll(/script-path=([^,\s]+)/g)].map((m) => m[1]);

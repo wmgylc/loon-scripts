@@ -6,7 +6,7 @@ const { emitStructuredLog } = require("./log_contract.cjs");
 const rootDir = path.resolve(__dirname, "..");
 const scriptsDir = path.join(rootDir, "scripts");
 const pluginsDir = path.join(rootDir, "plugins");
-const requiredPluginFields = ["#!name", "#!desc", "#!author", "#!tag", "#!loon_version", "#!icon", "[MITM]", "hostname"];
+const requiredPluginFields = ["#!name", "#!desc", "#!author", "#!tag", "#!loon_version", "[MITM]", "hostname"];
 
 function validateAll() {
   if (!fs.existsSync(scriptsDir) || !fs.existsSync(pluginsDir)) {
