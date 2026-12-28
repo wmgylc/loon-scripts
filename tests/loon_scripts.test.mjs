@@ -127,6 +127,71 @@ test("x_web_remove_ads.js removes promoted entries and moduleItems while keeping
   assert.ok(parsedLogs.some((r) => r.level === "info" && r.event === "timeline_filtered" && r.removed === 3));
 });
 
+test("x_web_remove_ads.js removes promoted items inside TweetDetail TimelineTimelineModule", () => {
+  const payload = {
+    data: {
+      threaded_conversation_with_injections_v2: {
+        instructions: [
+          { type: "TimelineClearCache" },
+          {
+            type: "TimelineAddEntries",
+            entries: [
+              {
+                entryId: "tweet-main",
+                content: { entryType: "TimelineTimelineItem", itemContent: { itemType: "TimelineTweet" } },
+              },
+              {
+                entryId: "conversationthread-2085443496278983078",
+                content: {
+                  entryType: "TimelineTimelineModule",
+                  items: [
+                    {
+                      entryId: "conversationthread-2085443496278983078-promoted-tweet-2085443496278983078-5d1b77",
+                      item: { itemContent: { promotedMetadata: { impressionId: "ad-detail-1" } } },
+                    },
+                  ],
+                },
+              },
+              {
+                entryId: "conversationthread-mixed",
+                content: {
+                  entryType: "TimelineTimelineModule",
+                  items: [
+                    {
+                      entryId: "conversationthread-mixed-tweet-1",
+                      item: { itemContent: { itemType: "TimelineTweet" } },
+                    },
+                    {
+                      entryId: "conversationthread-mixed-promoted-tweet-2",
+                      item: { itemContent: { promotedMetadata: { impressionId: "ad-detail-2" } } },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+
+  const { doneArg, logs } = runLoonScript("x_web_remove_ads.js", {
+    request: { url: "https://x.com/i/api/graphql/xyz/TweetDetail" },
+    response: { body: JSON.stringify(payload) },
+  });
+
+  assert.ok(doneArg && typeof doneArg.body === "string");
+  const cleaned = JSON.parse(doneArg.body);
+  const entries = cleaned.data.threaded_conversation_with_injections_v2.instructions[1].entries;
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].entryId, "tweet-main");
+  assert.equal(entries[1].entryId, "conversationthread-mixed");
+  assert.equal(entries[1].content.items.length, 1);
+  assert.equal(entries[1].content.items[0].entryId, "conversationthread-mixed-tweet-1");
+  const parsedLogs = logs.map((l) => JSON.parse(l));
+  assert.ok(parsedLogs.some((r) => r.level === "info" && r.event === "timeline_filtered" && r.removed === 2));
+});
+
 test("x_web_remove_ads.js handles empty or invalid JSON gracefully with structured logs", () => {
   const emptyRes = runLoonScript("x_web_remove_ads.js", {
     request: { url: "https://x.com/i/api/graphql/abc/HomeTimeline" },
