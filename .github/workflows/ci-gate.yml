@@ -16,6 +16,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      id-token: write
     uses: wmgylc/ci-templates-public/.github/workflows/pr-gate.yml@v1
     with:
       setup_node: true
@@ -29,9 +30,4 @@ jobs:
       # fork 与 Dependabot PR 仅运行无秘密的测试、diff-guard 与日志契约探针。
       ocr_enabled: ${{ github.event.pull_request.head.repo.fork == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
       auto_merge: ${{ github.event.pull_request.head.repo.fork == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
-    secrets:
-      OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
-      OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
-      BARK_PUSH_URL: ${{ secrets.BARK_PUSH_URL }}
-      DEPLOY_GATEWAY_URL: ${{ secrets.DEPLOY_GATEWAY_URL }}
-      DEPLOY_GATEWAY_TOKEN: ${{ secrets.DEPLOY_GATEWAY_TOKEN }}
+      deploy_gateway_url: ${{ vars.DEPLOY_GATEWAY_URL }}
