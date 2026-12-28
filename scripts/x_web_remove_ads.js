@@ -30,22 +30,19 @@ function isPromotedClientEvent(ce) {
   );
 }
 
+function isPromotedPayload(container, entryId) {
+  if (isPromotedEntryId(entryId)) return true;
+  if (!container || typeof container !== "object") return false;
+  if (isPromotedItemContent(container.itemContent)) return true;
+  return isPromotedClientEvent(container.clientEventInfo);
+}
+
 function isPromotedEntry(entry) {
-  if (!entry || typeof entry !== "object") return false;
-  if (isPromotedEntryId(entry.entryId)) return true;
-  var content = entry.content;
-  if (!content || typeof content !== "object") return false;
-  if (isPromotedItemContent(content.itemContent)) return true;
-  return isPromotedClientEvent(content.clientEventInfo);
+  return Boolean(entry && typeof entry === "object" && isPromotedPayload(entry.content, entry.entryId));
 }
 
 function isPromotedModuleItem(item) {
-  if (!item || typeof item !== "object") return false;
-  if (isPromotedEntryId(item.entryId)) return true;
-  var inner = item.item;
-  if (!inner || typeof inner !== "object") return false;
-  if (isPromotedItemContent(inner.itemContent)) return true;
-  return isPromotedClientEvent(inner.clientEventInfo);
+  return Boolean(item && typeof item === "object" && isPromotedPayload(item.item, item.entryId));
 }
 
 function cleanInstructions(instructions) {
