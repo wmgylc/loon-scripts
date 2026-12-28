@@ -12,34 +12,40 @@ function isPromotedItemContent(ic) {
   return false;
 }
 
+function isPromotedEntryId(eid) {
+  if (typeof eid !== "string") return false;
+  return (
+    eid.indexOf("promoted-tweet-") === 0 ||
+    eid.indexOf("promotedTweet-") === 0 ||
+    eid.indexOf("-promoted-tweet-") !== -1
+  );
+}
+
+function isPromotedClientEvent(ce) {
+  return Boolean(
+    ce &&
+      ce.details &&
+      ce.details.timelinesDetails &&
+      ce.details.timelinesDetails.injectionType === "ForYouPromoted"
+  );
+}
+
 function isPromotedEntry(entry) {
   if (!entry || typeof entry !== "object") return false;
-  var eid = typeof entry.entryId === "string" ? entry.entryId : "";
-  if (eid.indexOf("promoted-tweet-") === 0 || eid.indexOf("promotedTweet-") === 0) {
-    return true;
-  }
+  if (isPromotedEntryId(entry.entryId)) return true;
   var content = entry.content;
   if (!content || typeof content !== "object") return false;
   if (isPromotedItemContent(content.itemContent)) return true;
-
-  var ce = content.clientEventInfo;
-  if (ce && ce.details && ce.details.timelinesDetails && ce.details.timelinesDetails.injectionType === "ForYouPromoted") {
-    return true;
-  }
-  return false;
+  return isPromotedClientEvent(content.clientEventInfo);
 }
 
 function isPromotedModuleItem(item) {
   if (!item || typeof item !== "object") return false;
+  if (isPromotedEntryId(item.entryId)) return true;
   var inner = item.item;
   if (!inner || typeof inner !== "object") return false;
   if (isPromotedItemContent(inner.itemContent)) return true;
-
-  var ce = inner.clientEventInfo;
-  if (ce && ce.details && ce.details.timelinesDetails && ce.details.timelinesDetails.injectionType === "ForYouPromoted") {
-    return true;
-  }
-  return false;
+  return isPromotedClientEvent(inner.clientEventInfo);
 }
 
 function cleanInstructions(instructions) {
@@ -49,9 +55,28 @@ function cleanInstructions(instructions) {
     var inst = instructions[i];
     if (!inst || typeof inst !== "object") continue;
     if (Array.isArray(inst.entries)) {
-      var beforeEntries = inst.entries.length;
-      inst.entries = inst.entries.filter(function (e) { return !isPromotedEntry(e); });
-      removed += beforeEntries - inst.entries.length;
+      var nextEntries = [];
+      for (var j = 0; j < inst.entries.length; j++) {
+        var entry = inst.entries[j];
+        if (isPromotedEntry(entry)) {
+          removed += 1;
+          continue;
+        }
+        var content = entry && entry.content;
+        if (content && Array.isArray(content.items)) {
+          var beforeItems = content.items.length;
+          content.items = content.items.filter(function (m) {
+            return !isPromotedModuleItem(m);
+          });
+          var itemRemoved = beforeItems - content.items.length;
+          removed += itemRemoved;
+          if (itemRemoved > 0 && content.items.length === 0) {
+            continue;
+          }
+        }
+        nextEntries.push(entry);
+      }
+      inst.entries = nextEntries;
     }
     if (Array.isArray(inst.moduleItems)) {
       var beforeModules = inst.moduleItems.length;
