@@ -8,6 +8,7 @@ on:
 # 合并后触发 git-deploy-gateway 执行根目录 deploy.sh，仅作为无 Node.js 网关环境下的安全空操作。
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -16,6 +17,5 @@ concurrency:
 jobs:
   deploy:
     uses: wmgylc/ci-templates-public/.github/workflows/deploy-trigger.yml@v1
-    secrets:
-      DEPLOY_GATEWAY_URL: ${{ secrets.DEPLOY_GATEWAY_URL }}
-      DEPLOY_GATEWAY_TOKEN: ${{ secrets.DEPLOY_GATEWAY_TOKEN }}
+    with:
+      deploy_gateway_url: ${{ vars.DEPLOY_GATEWAY_URL }}
