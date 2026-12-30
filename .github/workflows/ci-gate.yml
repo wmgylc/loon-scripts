@@ -2,14 +2,15 @@ name: PR Quality Gate
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
 
 concurrency:
-  group: ci-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: ${{ (github.event.action != 'labeled' || contains(fromJSON('["skip-review","allow-protected-paths","allow-secret-false-positive","allow-new-pr"]'), github.event.label.name)) && format('ci-gate-{0}', github.event.pull_request.number) || format('ci-gate-noop-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event.action != 'labeled' || contains(fromJSON('["skip-review","allow-protected-paths","allow-secret-false-positive","allow-new-pr"]'), github.event.label.name) }}
 
 jobs:
   gate:
+    if: github.event.pull_request.head.repo.fork == false && (github.event.action != 'labeled' || contains(fromJSON('["skip-review","allow-protected-paths","allow-secret-false-positive","allow-new-pr"]'), github.event.label.name))
     # pr-gate.yml@v1 的 auto-merge job 通过外部 git-deploy-gateway（DEPLOY_GATEWAY_URL/DEPLOY_GATEWAY_TOKEN）
     # 使用网关自身凭据执行合并，不调用本工作流 GITHUB_TOKEN 的合并接口，其 job 权限也仅为 contents: read，
     # 因此这里不授予 contents: write；pull-requests: write 仅用于同仓 PR 的 OCR 审查评论（fork/Dependabot 的只读 token 会被 GitHub 自动降级）。
